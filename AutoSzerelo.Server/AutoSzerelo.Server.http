@@ -1,0 +1,6 @@
+@AutoSzerelo.Server_HostAddress = http://localhost:5186
+
+GET {{AutoSzerelo.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
