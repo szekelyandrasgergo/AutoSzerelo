@@ -1,0 +1,60 @@
+﻿using AutoSzerelo.Server.Data;
+using AutoSzerelo.Shared.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace AutoSzerelo.Server.Services;
+
+public class JobService : IJobService
+{
+    private readonly AppDbContext _context;
+    
+    public JobService(AppDbContext context)
+    {
+        _context = context;
+    }
+    
+    public async Task<IEnumerable<Job>> GetAllJobsAsync()
+    => await _context.Jobs.Include(j => j.Customer).ToListAsync();
+
+    public async Task<Job?> GetJobAsync(int id)
+    => await _context.Jobs.Include(j => j.Customer).FirstOrDefaultAsync(j => j.Id == id);
+
+    public async Task<Job> CreateJobAsync(Job job)
+    {
+        ValidateJob(job);
+        _context.Jobs.Add(job);
+        await _context.SaveChangesAsync();
+        return job;
+    }
+
+    private void ValidateJob(Job job)
+    {
+        if (job.Status == JobStatus.Befejezett && string.IsNullOrEmpty(job.RepairLog))
+        {
+            throw new ArgumentException("Befejezett állapothoz kötelező kitölteni a javítási naplót!");
+        }
+    }
+
+    public async Task<bool> UpdateJobAsync(int id, Job job)
+    {
+        if (id != job.Id) return false;
+        ValidateJob(job);
+        
+        _context.Entry(job).State = EntityState.Modified;
+        try { await _context.SaveChangesAsync(); return true; }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!await _context.Jobs.AnyAsync(e => e.Id == id)) return false;
+            throw;
+        }
+    }
+
+    public async Task<bool> DeleteJobAsync(int id)
+    {
+        var job = await _context.Jobs.FindAsync(id);
+        if (job == null) return false;
+        _context.Jobs.Remove(job);
+        await  _context.SaveChangesAsync();
+        return true;
+    }
+}
