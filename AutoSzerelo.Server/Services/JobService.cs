@@ -38,10 +38,30 @@ public class JobService : IJobService
     public async Task<bool> UpdateJobAsync(int id, Job job)
     {
         if (id != job.Id) return false;
+
+        var existingJob = await _context.Jobs.FindAsync(id);
+        if (existingJob == null) return false;
+
+        if (job.Status < existingJob.Status)
+        {
+            throw new ArgumentException("A munka állapotát csak előre lehet léptetni!");
+        }
+
         ValidateJob(job);
+
+        existingJob.CustomerId = job.CustomerId;
+        existingJob.Category = job.Category;
+        existingJob.Year = job.Year;
+        existingJob.Severity = job.Severity;
+        existingJob.Description = job.Description;
+        existingJob.Status = job.Status;
+        existingJob.RepairLog = job.RepairLog;
         
-        _context.Entry(job).State = EntityState.Modified;
-        try { await _context.SaveChangesAsync(); return true; }
+        try 
+        { 
+            await _context.SaveChangesAsync(); 
+            return true; 
+        }
         catch (DbUpdateConcurrencyException)
         {
             if (!await _context.Jobs.AnyAsync(e => e.Id == id)) return false;
