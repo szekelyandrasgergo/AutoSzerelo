@@ -21,8 +21,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.MapStaticAssets(); 
+app.UseStaticFiles();
+app.UseBlazorFrameworkFiles();
+
 app.MapControllers();
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html"); 
 
 app.Run();
