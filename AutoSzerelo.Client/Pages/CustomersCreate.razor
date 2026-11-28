@@ -1,0 +1,48 @@
+﻿@page "/customers/create"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject CustomerService CustomerService
+@inject NavigationManager NavigationManager
+
+<h3>Új ügyfél</h3>
+
+<EditForm Model="@customer" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Név</label>
+        <InputText @bind-Value="customer.Name" class="form-control" />
+        <ValidationMessage For="@(() => customer.Name)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Cím</label>
+        <InputText @bind-Value="customer.Address" class="form-control" />
+        <ValidationMessage For="@(() => customer.Address)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <InputText @bind-Value="customer.Email" class="form-control" />
+        <ValidationMessage For="@(() => customer.Email)" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Mentés</button>
+    <button type="button" class="btn btn-secondary" @onclick="Cancel">Mégse</button>
+</EditForm>
+
+@code {
+    private Customer customer = new Customer();
+
+    private async Task HandleValidSubmit()
+    {
+        await CustomerService.CreateCustomerAsync(customer);
+        NavigationManager.NavigateTo("/customers");
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/customers");
+    }
+}

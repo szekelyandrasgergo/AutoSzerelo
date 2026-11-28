@@ -1,0 +1,76 @@
+﻿@page "/customers"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject CustomerService CustomerService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+<h3>Ügyfelek</h3>
+
+<button class="btn btn-primary" @onclick="NavigateToCreate">Új ügyfél</button>
+
+@if (customers == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else if (!customers.Any())
+{
+    <p>Nincs még ügyfél felvéve.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Név</th>
+            <th>Cím</th>
+            <th>Email</th>
+            <th>Műveletek</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var customer in customers)
+        {
+            <tr>
+                <td>@customer.Name</td>
+                <td>@customer.Address</td>
+                <td>@customer.Email</td>
+                <td>
+                    <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(customer.Id)">Szerkesztés</button>
+                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteCustomer(customer.Id)">Törlés</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Customer>? customers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customers = await CustomerService.GetAllCustomersAsync();
+    }
+
+    private void NavigateToCreate()
+    {
+        NavigationManager.NavigateTo("/customers/create");
+    }
+
+    private void NavigateToEdit(int id)
+    {
+        NavigationManager.NavigateTo($"/customers/edit/{id}");
+    }
+
+    private async Task DeleteCustomer(int id)
+    {
+
+        var confirm = await JSRuntime.InvokeAsync<bool>("confirm", "Biztosan törölni szeretnéd ezt az ügyfelet?");
+        if (confirm)
+        {
+            await CustomerService.DeleteCustomerAsync(id);
+            customers = await CustomerService.GetAllCustomersAsync(); // Frissítés
+        }
+    }
+}

@@ -1,0 +1,63 @@
+﻿@page "/customers/edit/{Id:int}"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject CustomerService CustomerService
+@inject NavigationManager NavigationManager
+
+<h3>Ügyfél szerkesztése</h3>
+
+@if (customer == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else
+{
+    <EditForm Model="@customer" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Név</label>
+            <InputText @bind-Value="customer.Name" class="form-control" />
+            <ValidationMessage For="@(() => customer.Name)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Cím</label>
+            <InputText @bind-Value="customer.Address" class="form-control" />
+            <ValidationMessage For="@(() => customer.Address)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Email</label>
+            <InputText @bind-Value="customer.Email" class="form-control" />
+            <ValidationMessage For="@(() => customer.Email)" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Mentés</button>
+        <button type="button" class="btn btn-secondary" @onclick="Cancel">Mégse</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Customer? customer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customer = await CustomerService.GetCustomerByIdAsync(Id);
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        await CustomerService.UpdateCustomerAsync(Id, customer!);
+        NavigationManager.NavigateTo("/customers");
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/customers");
+    }
+}
