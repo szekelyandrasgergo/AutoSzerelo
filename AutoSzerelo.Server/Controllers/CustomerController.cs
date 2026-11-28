@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace AutoSzerelo.Server.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/customers")]
 public class CustomerController : ControllerBase
 {
     private readonly ICustomerService _customerService;

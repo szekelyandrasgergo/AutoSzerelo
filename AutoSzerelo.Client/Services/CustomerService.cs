@@ -24,6 +24,7 @@ public class CustomerService
 
     public async Task<Customer> CreateCustomerAsync(Customer customer)
     {
+        customer.Id = 0;
         var response = await _http.PostAsJsonAsync("api/customers", customer);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<Customer>())!;
