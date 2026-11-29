@@ -36,13 +36,13 @@
 
     <div class="mb-3">
         <label class="form-label">Gyártási év</label>
-        <InputNumber @bind-Value="job.Year" class="form-control" />
+        <InputNumber @bind-Value="job.Year" @oninput="OnYearChanged" class="form-control" />
         <ValidationMessage For="@(() => job.Year)" />
     </div>
 
     <div class="mb-3">
         <label class="form-label">Kategória</label>
-        <InputSelect @bind-Value="job.Category" class="form-select">
+        <InputSelect @bind-Value="job.Category" @onchange="UpdateEstimation" class="form-select">
             @foreach (var category in Enum.GetValues<JobCategory>())
             {
                 <option value="@category">@category</option>
@@ -59,9 +59,17 @@
 
     <div class="mb-3">
         <label class="form-label">Súlyosság (1-10)</label>
-        <InputNumber @bind-Value="job.Severity" class="form-control" />
+        <InputNumber @bind-Value="job.Severity" @oninput="OnSeverityChanged" class="form-control" />
         <ValidationMessage For="@(() => job.Severity)" />
     </div>
+    
+    @if (estimatedHours > 0)
+    {
+        <div class="alert alert-info">
+            <strong>Becsült munkaidő:</strong> @estimatedHours.ToString("F2") óra<br />
+            <strong>Becsült költség:</strong> @estimatedCost.ToString("N0") Ft
+        </div>
+    }
 
     <button type="submit" class="btn btn-primary">Mentés</button>
     <button type="button" class="btn btn-secondary" @onclick="Cancel">Mégse</button>
@@ -71,10 +79,30 @@
     private Job job = new Job();
     private List<Customer> customers = new();
     private string? errorMessage;
+    private double estimatedHours = 0;
+    private double estimatedCost = 0;
 
     protected override async Task OnInitializedAsync()
     {
         customers = await CustomerService.GetAllCustomersAsync();
+    }
+
+    private async Task OnYearChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int newYear))
+        {
+            job.Year = newYear;
+            await UpdateEstimation();
+        }
+    }
+
+    private async Task OnSeverityChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int newSeverity))
+        {
+            job.Severity = newSeverity;
+            await UpdateEstimation();
+        }
     }
 
     private async Task HandleValidSubmit()
@@ -88,6 +116,22 @@
         errorMessage = null;
         await JobService.CreateJobAsync(job);
         NavigationManager.NavigateTo("/jobs");
+    }
+    
+    private async Task UpdateEstimation()
+    {
+        if (job.Year > 1900 && job.Severity > 0)
+        {
+            estimatedHours = await JobService.CalculateEstimationAsync(job);
+        
+            double hourlyRate = job.Severity switch
+            {
+                <= 3 => 1500.0,
+                <= 6 => 1750.0,
+                _ => 2000.0
+            };
+            estimatedCost = estimatedHours * hourlyRate;
+        }
     }
 
     private void Cancel()

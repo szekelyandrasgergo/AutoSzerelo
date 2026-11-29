@@ -28,6 +28,7 @@ else
             <th>Súlyosság</th>
             <th>Állapot</th>
             <th>Becsült óra</th>
+            <th>Becsült költség</th>
             <th>Műveletek</th>
         </tr>
         </thead>
@@ -41,6 +42,7 @@ else
                 <td>@job.Severity</td>
                 <td>@job.Status</td>
                 <td>@job.EstimatedHours.ToString("F2")</td>
+                <td>@CalculateCost(job).ToString("N0") Ft</td>
                 <td>
                     <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(job.Id)">Szerkesztés</button>
                     <button class="btn btn-sm btn-danger" @onclick="() => DeleteJob(job.Id)">Törlés</button>
@@ -103,5 +105,16 @@ else
 
         await JobService.UpdateJobAsync(id, job);
         jobs = await JobService.GetAllJobsAsync();
+    }
+    
+    private double CalculateCost(Job job)
+    {
+        double hourlyRate = job.Severity switch
+        {
+            <= 3 => 1500.0,
+            <= 6 => 1750.0,
+            _ => 2000.0
+        };
+        return job.EstimatedHours * hourlyRate;
     }
 }

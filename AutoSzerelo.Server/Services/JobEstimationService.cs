@@ -57,4 +57,18 @@ public class JobEstimationService : IJobEstimationService
 
         return baseHours * ageWeight * severityWeight * workloadWeight;
     }
+    
+    public async Task<double> CalculateEstimatedCostAsync(Job job)
+    {
+        var estimatedHours = await CalculateEstimatedHoursAsync(job);
+
+        double hourlyRate = job.Severity switch
+        {
+            <= 3 => 1500.0,
+            <= 6 => 1750.0,
+            _ => 2000.0
+        };
+
+        return estimatedHours * hourlyRate;
+    }
 }
