@@ -1,0 +1,107 @@
+﻿@page "/jobs"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject JobService JobService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+<h3>Munkák</h3>
+
+<button class="btn btn-primary" @onclick="NavigateToCreate">Új munka</button>
+
+@if (jobs == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else if (!jobs.Any())
+{
+    <p>Nincs még munka felvéve.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Ügyfél</th>
+            <th>Rendszám</th>
+            <th>Kategória</th>
+            <th>Súlyosság</th>
+            <th>Állapot</th>
+            <th>Becsült óra</th>
+            <th>Műveletek</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var job in jobs)
+        {
+            <tr>
+                <td>@job.Customer?.Name</td>
+                <td>@job.LicensePlate</td>
+                <td>@job.Category</td>
+                <td>@job.Severity</td>
+                <td>@job.Status</td>
+                <td>@job.EstimatedHours.ToString("F2")</td>
+                <td>
+                    <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(job.Id)">Szerkesztés</button>
+                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteJob(job.Id)">Törlés</button>
+                    
+                    @if (job.Status == JobStatus.FelvettMunka)
+                    {
+                        <button class="btn btn-sm btn-info" @onclick="() => ChangeStatus(job.Id, JobStatus.ElvegzesAlatt)">Elvégzés alatt</button>
+                    }
+                    else if (job.Status == JobStatus.ElvegzesAlatt)
+                    {
+                        <button class="btn btn-sm btn-success" @onclick="() => ChangeStatus(job.Id, JobStatus.Befejezett)">Befejezés</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Job>? jobs;
+
+    protected override async Task OnInitializedAsync()
+    {
+        jobs = await JobService.GetAllJobsAsync();
+    }
+
+    private void NavigateToCreate()
+    {
+        NavigationManager.NavigateTo("/jobs/create");
+    }
+
+    private void NavigateToEdit(int id)
+    {
+        NavigationManager.NavigateTo($"/jobs/edit/{id}");
+    }
+
+    private async Task DeleteJob(int id)
+    {
+        var confirm = await JSRuntime.InvokeAsync<bool>("confirm", "Biztosan törölni szeretnéd ezt a munkát?");
+        if (confirm)
+        {
+            await JobService.DeleteJobAsync(id);
+            jobs = await JobService.GetAllJobsAsync();
+        }
+    }
+
+    private async Task ChangeStatus(int id, JobStatus newStatus)
+    {
+        var job = await JobService.GetJobByIdAsync(id);
+        if (job == null) return;
+
+        job.Status = newStatus;
+
+        if (newStatus == JobStatus.Befejezett && string.IsNullOrWhiteSpace(job.RepairLog))
+        {
+            var confirm = await JSRuntime.InvokeAsync<bool>("confirm", "A javítási napló nincs kitöltve! Biztosan befejezed a munkát?");
+            if (!confirm) return;
+        }
+
+        await JobService.UpdateJobAsync(id, job);
+        jobs = await JobService.GetAllJobsAsync();
+    }
+}

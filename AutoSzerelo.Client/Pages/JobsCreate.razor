@@ -1,0 +1,97 @@
+﻿@page "/jobs/create"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject JobService JobService
+@inject CustomerService CustomerService
+@inject NavigationManager NavigationManager
+
+<h3>Új munka</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<EditForm Model="@job" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Ügyfél</label>
+        <InputSelect @bind-Value="job.CustomerId" class="form-select">
+            <option value="0">-- Válassz ügyfelet --</option>
+            @foreach (var customer in customers)
+            {
+                <option value="@customer.Id">@customer.Name</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="@(() => job.CustomerId)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Rendszám</label>
+        <InputText @bind-Value="job.LicensePlate" class="form-control" placeholder="ABC-123" />
+        <ValidationMessage For="@(() => job.LicensePlate)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Gyártási év</label>
+        <InputNumber @bind-Value="job.Year" class="form-control" />
+        <ValidationMessage For="@(() => job.Year)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Kategória</label>
+        <InputSelect @bind-Value="job.Category" class="form-select">
+            @foreach (var category in Enum.GetValues<JobCategory>())
+            {
+                <option value="@category">@category</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="@(() => job.Category)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Hiba leírása</label>
+        <InputText @bind-Value="job.Description" class="form-control" />
+        <ValidationMessage For="@(() => job.Description)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Súlyosság (1-10)</label>
+        <InputNumber @bind-Value="job.Severity" class="form-control" />
+        <ValidationMessage For="@(() => job.Severity)" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Mentés</button>
+    <button type="button" class="btn btn-secondary" @onclick="Cancel">Mégse</button>
+</EditForm>
+
+@code {
+    private Job job = new Job();
+    private List<Customer> customers = new();
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customers = await CustomerService.GetAllCustomersAsync();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (job.CustomerId == 0)
+        {
+            errorMessage = "Kérlek, válassz ügyfelet a munka felvétele előtt!";
+            return;
+        }
+
+        errorMessage = null;
+        await JobService.CreateJobAsync(job);
+        NavigationManager.NavigateTo("/jobs");
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/jobs");
+    }
+}

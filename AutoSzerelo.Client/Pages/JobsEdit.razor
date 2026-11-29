@@ -1,0 +1,137 @@
+﻿@page "/jobs/edit/{Id:int}"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject JobService JobService
+@inject CustomerService CustomerService
+@inject NavigationManager NavigationManager
+
+<h3>Munka szerkesztése</h3>
+
+@if (job == null)
+{
+    <p><em>Betöltés...</em></p>
+}
+else
+{
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    <EditForm Model="@job" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Ügyfél</label>
+            <InputSelect @bind-Value="job.CustomerId" class="form-select">
+                <option value="0">-- Válassz ügyfelet --</option>
+                @foreach (var customer in customers)
+                {
+                    <option value="@customer.Id">@customer.Name</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => job.CustomerId)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Rendszám</label>
+            <InputText @bind-Value="job.LicensePlate" class="form-control" />
+            <ValidationMessage For="@(() => job.LicensePlate)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Gyártási év</label>
+            <InputNumber @bind-Value="job.Year" class="form-control" />
+            <ValidationMessage For="@(() => job.Year)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Kategória</label>
+            <InputSelect @bind-Value="job.Category" class="form-select">
+                @foreach (var category in Enum.GetValues<JobCategory>())
+                {
+                    <option value="@category">@category</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => job.Category)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Hiba leírása</label>
+            <InputText @bind-Value="job.Description" class="form-control" />
+            <ValidationMessage For="@(() => job.Description)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Súlyosság (1-10)</label>
+            <InputNumber @bind-Value="job.Severity" class="form-control" />
+            <ValidationMessage For="@(() => job.Severity)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Javítási napló</label>
+            <InputTextArea @bind-Value="job.RepairLog" class="form-control" rows="3" />
+            <ValidationMessage For="@(() => job.RepairLog)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Állapot</label>
+            <InputSelect @bind-Value="job.Status" class="form-select">
+                @foreach (var status in Enum.GetValues<JobStatus>())
+                {
+                    <option value="@status">@status</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => job.Status)" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Mentés</button>
+        <button type="button" class="btn btn-secondary" @onclick="Cancel">Mégse</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Job? job;
+    private List<Customer> customers = new();
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customers = await CustomerService.GetAllCustomersAsync();
+        job = await JobService.GetJobByIdAsync(Id);
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (job != null)
+        {
+            
+            if (job.CustomerId == 0)
+            {
+                errorMessage = "Kérlek, válassz ügyfelet a munka mentése előtt!";
+                return;
+            }
+
+            errorMessage = null;
+            var success = await JobService.UpdateJobAsync(Id, job);
+            
+            if (success)
+            {
+                NavigationManager.NavigateTo("/jobs");
+            }
+            else
+            {
+                errorMessage = "Hiba történt a mentés során! Kérlek, ellenőrizd az állapotot (csak előre léphetsz) és a javítási napló kitöltöttségét!";
+            }
+        }
+    }
+
+    private void Cancel()
+    {
+        NavigationManager.NavigateTo("/jobs");
+    }
+}

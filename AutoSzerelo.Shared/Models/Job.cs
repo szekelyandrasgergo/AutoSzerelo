@@ -37,4 +37,7 @@ public class Job
 
     [Required(ErrorMessage = "Az állapot megadása kötelező!")]
     public JobStatus Status { get; set; } = JobStatus.FelvettMunka;
+    
+    [NotMapped] 
+    public double EstimatedHours { get; set; }
 }
