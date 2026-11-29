@@ -35,8 +35,9 @@ public class CustomerService
         await _http.PutAsJsonAsync($"api/customers/{id}", customer);
     }
 
-    public async Task DeleteCustomerAsync(int id)
+    public async Task<bool> DeleteCustomerAsync(int id)
     {
-        await _http.DeleteAsync($"api/customers/{id}");
+        var response = await _http.DeleteAsync($"api/customers/{id}");
+        return response.IsSuccessStatusCode;
     }
 }

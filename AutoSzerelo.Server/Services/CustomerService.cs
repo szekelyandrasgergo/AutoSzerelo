@@ -48,6 +48,13 @@ public class CustomerService : ICustomerService
     {
         var customer = await _context.Customers.FindAsync(id);
         if (customer == null) return false;
+
+        var hasJobs = await _context.Jobs.AnyAsync(j => j.CustomerId == id);
+        if (hasJobs)
+        {
+            throw new InvalidOperationException("Nem törölhető az ügyfél, amíg vannak hozzá tartozó munkák! Előbb törölje a munkákat.");
+        }
+
         _context.Customers.Remove(customer);
         await _context.SaveChangesAsync();
         return true;

@@ -43,7 +43,14 @@ public class CustomerController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteCustomer(int id)
     {
-        var success = await _customerService.DeleteCustomerAsync(id);
-        return success ? NoContent() : NotFound();
+        try
+        {
+            var success = await _customerService.DeleteCustomerAsync(id);
+            return success ? NoContent() : NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 }

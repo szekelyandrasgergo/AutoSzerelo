@@ -7,6 +7,11 @@
 
 <h3>Ügyfelek</h3>
 
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
 <button class="btn btn-primary" @onclick="NavigateToCreate">Új ügyfél</button>
 
 @if (customers == null)
@@ -47,6 +52,7 @@ else
 
 @code {
     private List<Customer>? customers;
+    private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -65,12 +71,19 @@ else
 
     private async Task DeleteCustomer(int id)
     {
-
         var confirm = await JSRuntime.InvokeAsync<bool>("confirm", "Biztosan törölni szeretnéd ezt az ügyfelet?");
         if (confirm)
         {
-            await CustomerService.DeleteCustomerAsync(id);
-            customers = await CustomerService.GetAllCustomersAsync(); // Frissítés
+            var success = await CustomerService.DeleteCustomerAsync(id);
+            if (success)
+            {
+                customers = await CustomerService.GetAllCustomersAsync();
+            }
+            else
+            {
+                errorMessage = "Nem törölhető az ügyfél, amíg vannak hozzá tartozó munkák! Előbb törölje a munkákat.";
+            }
         }
     }
+
 }
