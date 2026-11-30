@@ -168,6 +168,12 @@ else
             return;
         }
         
+        if (job.StartDate.DayOfWeek == DayOfWeek.Saturday || job.StartDate.DayOfWeek == DayOfWeek.Sunday)
+        {
+            errorMessage = "A kezdési dátum nem eshet hétvégére (szombat, vasárnap)!";
+            return;
+        }
+        
         if (job != null)
         {
             if (job.CustomerId == 0)
