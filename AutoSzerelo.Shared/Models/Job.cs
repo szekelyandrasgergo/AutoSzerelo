@@ -40,4 +40,7 @@ public class Job
     
     [NotMapped] 
     public double EstimatedHours { get; set; }
+    
+    [Required(ErrorMessage = "A kezdési dátum megadása kötelező!")]
+    public DateTime StartDate { get; set; } = DateTime.Today;
 }

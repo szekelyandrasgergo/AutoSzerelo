@@ -56,6 +56,7 @@ public class JobService : IJobService
         existingJob.Description = job.Description;
         existingJob.Status = job.Status;
         existingJob.RepairLog = job.RepairLog;
+        existingJob.StartDate = job.StartDate;
         
         try 
         { 

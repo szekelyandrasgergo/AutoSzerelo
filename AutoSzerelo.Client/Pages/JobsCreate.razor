@@ -63,6 +63,12 @@
         <ValidationMessage For="@(() => job.Severity)" />
     </div>
     
+    <div class="mb-3">
+        <label class="form-label">Kezdési dátum</label>
+        <InputDate @bind-Value="job.StartDate" class="form-control" />
+        <ValidationMessage For="@(() => job.StartDate)" />
+    </div>
+    
     @if (estimatedHours > 0)
     {
         <div class="alert alert-info">
@@ -107,6 +113,12 @@
 
     private async Task HandleValidSubmit()
     {
+        if (job.StartDate < DateTime.Today || job.StartDate > DateTime.Today.AddDays(30))
+        {
+            errorMessage = "A kezdési dátum a mai nap és a következő 30 nap között kell legyen!";
+            return;
+        }
+        
         if (job.CustomerId == 0)
         {
             errorMessage = "Kérlek, válassz ügyfelet a munka felvétele előtt!";
