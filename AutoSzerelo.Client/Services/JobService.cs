@@ -46,4 +46,10 @@ public class JobService
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<double>();
     }
+    
+    public async Task<List<Job>> GetScheduleAsync(DateTime startDate, DateTime endDate)
+    {
+        var url = $"api/schedule?startDate={startDate:yyyy-MM-dd}&endDate={endDate:yyyy-MM-dd}";
+        return await _http.GetFromJsonAsync<List<Job>>(url) ?? new List<Job>();
+    }
 }

@@ -1,0 +1,91 @@
+﻿@page "/calendar"
+@using AutoSzerelo.Shared.Models
+@using AutoSzerelo.Client.Services
+@inject JobService JobService
+@inject NavigationManager NavigationManager
+
+<h3>Munkák naptára</h3>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <button class="btn btn-secondary" @onclick="PreviousWeek">&laquo; Előző hét</button>
+    <h4>@currentWeekStart.ToString("yyyy. MMMM d.") - @currentWeekStart.AddDays(6).ToString("MMMM d.")</h4>
+    <button class="btn btn-secondary" @onclick="NextWeek">Következő hét &raquo;</button>
+</div>
+
+<table class="table table-bordered table-sm text-center">
+    <thead>
+    <tr>
+        <th style="width: 70px;">Óra</th>
+        @for (int day = 0; day < 7; day++)
+        {
+            var currentDay = currentWeekStart.AddDays(day);
+            <th>@currentDay.ToString("dddd") <br /><small class="text-muted">@currentDay.ToString("MM.dd")</small></th>
+        }
+    </tr>
+    </thead>
+    <tbody>
+    @for (int hour = 8; hour < 16; hour++)
+    {
+        <tr>
+            <th class="text-start">@hour:00</th>
+            @for (int day = 0; day < 7; day++)
+            {
+                var currentHour = currentWeekStart.AddDays(day).AddHours(hour);
+                var jobInSlot = GetJobForSlot(currentHour);
+                <td style="padding: 2px; vertical-align: top; height: 52px;">
+                    @if (jobInSlot != null)
+                    {
+                        <div style="background-color: @GetColorForCustomer(jobInSlot.CustomerId); color: white; padding: 2px; border-radius: 3px; font-size: 0.8em;">
+                            @jobInSlot.Customer?.Name<br />
+                            @jobInSlot.LicensePlate
+                        </div>
+                    }
+                </td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    private DateTime currentWeekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + (int)DayOfWeek.Monday);
+    private List<Job> jobs = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSchedule();
+    }
+
+    private async Task LoadSchedule()
+    {
+        var endDate = currentWeekStart.AddDays(6);
+        jobs = await JobService.GetScheduleAsync(currentWeekStart, endDate);
+    }
+
+    private async Task PreviousWeek()
+    {
+        currentWeekStart = currentWeekStart.AddDays(-7);
+        await LoadSchedule();
+    }
+
+    private async Task NextWeek()
+    {
+        currentWeekStart = currentWeekStart.AddDays(7);
+        await LoadSchedule();
+    }
+
+    private Job? GetJobForSlot(DateTime slotTime)
+    {
+        return jobs.FirstOrDefault(j => 
+            j.CalculatedStart.HasValue && 
+            j.CalculatedEnd.HasValue && 
+            j.CalculatedStart.Value <= slotTime && 
+            j.CalculatedEnd.Value > slotTime);
+    }
+
+    private string GetColorForCustomer(int customerId)
+    {
+        var colors = new[] { "#007bff", "#28a745", "#dc3545", "#ffc107", "#17a2b8", "#6f42c1" };
+        return colors[customerId % colors.Length];
+    }
+}

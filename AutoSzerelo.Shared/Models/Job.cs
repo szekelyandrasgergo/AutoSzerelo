@@ -43,4 +43,10 @@ public class Job
     
     [Required(ErrorMessage = "A kezdési dátum megadása kötelező!")]
     public DateTime StartDate { get; set; } = DateTime.Today;
+    
+    [NotMapped]
+    public DateTime? CalculatedStart { get; set; }
+    
+    [NotMapped]
+    public DateTime? CalculatedEnd { get; set; }
 }

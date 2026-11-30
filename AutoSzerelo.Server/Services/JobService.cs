@@ -5,12 +5,18 @@ using Microsoft.EntityFrameworkCore;
 namespace AutoSzerelo.Server.Services;
 
 public class JobService : IJobService
+
 {
     private readonly AppDbContext _context;
+    private readonly IJobEstimationService _estimationService;
+    private readonly IScheduleService _scheduleService;
     
-    public JobService(AppDbContext context)
+    public JobService(AppDbContext context, IJobEstimationService estimationService,
+        IScheduleService scheduleService)
     {
         _context = context;
+        _estimationService = estimationService;
+        _scheduleService = scheduleService;
     }
     
     public async Task<IEnumerable<Job>> GetAllJobsAsync()
@@ -24,6 +30,7 @@ public class JobService : IJobService
         ValidateJob(job);
         _context.Jobs.Add(job);
         await _context.SaveChangesAsync();
+        await _scheduleService.RescheduleAndSaveAsync(); 
         return job;
     }
 
@@ -61,6 +68,7 @@ public class JobService : IJobService
         try 
         { 
             await _context.SaveChangesAsync(); 
+            await _scheduleService.RescheduleAndSaveAsync(); 
             return true; 
         }
         catch (DbUpdateConcurrencyException)
@@ -76,6 +84,7 @@ public class JobService : IJobService
         if (job == null) return false;
         _context.Jobs.Remove(job);
         await  _context.SaveChangesAsync();
+        await _scheduleService.RescheduleAndSaveAsync(); 
         return true;
     }
 }
