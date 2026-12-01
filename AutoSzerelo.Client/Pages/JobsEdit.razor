@@ -88,7 +88,7 @@ else
         
         <div class="mb-3">
             <label class="form-label">Kezdési dátum</label>
-            <InputDate @bind-Value="job.StartDate" class="form-control" />
+            <InputDate @bind-Value="job.StartDate" class="form-control" disabled="@(job.StartDate < DateTime.Today)" />
             <ValidationMessage For="@(() => job.StartDate)" />
         </div>
 
@@ -114,6 +114,7 @@ else
     private string? errorMessage;
     private double estimatedHours = 0;
     private double estimatedCost = 0;
+    private DateTime originalStartDate;
 
     protected override async Task OnInitializedAsync()
     {
@@ -122,6 +123,7 @@ else
 
         if (job != null)
         {
+            originalStartDate = job.StartDate;
             await UpdateEstimation();
         }
     }
@@ -162,18 +164,6 @@ else
 
     private async Task HandleValidSubmit()
     {
-        if (job.StartDate < DateTime.Today || job.StartDate > DateTime.Today.AddDays(30))
-        {
-            errorMessage = "A kezdési dátum a mai nap és a következő 30 nap között kell legyen!";
-            return;
-        }
-        
-        if (job.StartDate.DayOfWeek == DayOfWeek.Saturday || job.StartDate.DayOfWeek == DayOfWeek.Sunday)
-        {
-            errorMessage = "A kezdési dátum nem eshet hétvégére (szombat, vasárnap)!";
-            return;
-        }
-        
         if (job != null)
         {
             if (job.CustomerId == 0)
@@ -182,9 +172,24 @@ else
                 return;
             }
 
+            if (job.StartDate != originalStartDate)
+            {
+                if (job.StartDate < DateTime.Today || job.StartDate > DateTime.Today.AddDays(30))
+                {
+                    errorMessage = "A kezdési dátum a mai nap és a következő 30 nap között kell legyen!";
+                    return;
+                }
+
+                if (job.StartDate.DayOfWeek == DayOfWeek.Saturday || job.StartDate.DayOfWeek == DayOfWeek.Sunday)
+                {
+                    errorMessage = "A kezdési dátum nem eshet hétvégére (szombat, vasárnap)!";
+                    return;
+                }
+            }
+
             errorMessage = null;
             var success = await JobService.UpdateJobAsync(Id, job);
-            
+        
             if (success)
             {
                 NavigationManager.NavigateTo("/jobs");
@@ -195,6 +200,7 @@ else
             }
         }
     }
+    
 
     private void Cancel()
     {
