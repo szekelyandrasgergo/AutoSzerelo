@@ -49,4 +49,6 @@ public class Job
     
     [NotMapped]
     public DateTime? CalculatedEnd { get; set; }
+    
+    public DateTime? CompletedDate { get; set; }
 }

@@ -56,6 +56,11 @@ public class JobService : IJobService
 
         ValidateJob(job);
 
+        if (job.Status == JobStatus.Befejezett && existingJob.Status != JobStatus.Befejezett)
+        {
+            existingJob.CompletedDate = DateTime.Today;
+        }
+        
         existingJob.CustomerId = job.CustomerId;
         existingJob.Category = job.Category;
         existingJob.Year = job.Year;
