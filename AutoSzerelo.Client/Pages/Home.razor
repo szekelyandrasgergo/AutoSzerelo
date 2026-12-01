@@ -11,9 +11,11 @@
 <div class="row mb-4">
     <div class="col-md-4">
         <label class="form-label">Időszak szűrése</label>
-        <select class="form-select" @bind="selectedPeriod" @bind:after="LoadData">
-            <option value="month">Aktuális hónap (@DateTime.Today.ToString("yyyy. MMMM"))</option>
-            <option value="year">Aktuális év (@DateTime.Today.Year)</option>
+        <select class="form-select" @bind="selectedMonth" @bind:after="LoadData">
+            @foreach (var month in availableMonths)
+            {
+                <option value="@month">@DateTime.Parse(month + "-01").ToString("yyyy. MMMM")</option>
+            }
             <option value="all">Összes</option>
         </select>
     </div>
@@ -144,10 +146,19 @@ else
     private double expectedRevenue;
     private double actualRevenue;
     private List<Job> recentJobs = new();
-    private string selectedPeriod = "month"; 
+    
+    private List<string> availableMonths = new();
+    private string selectedMonth = "";
 
     protected override async Task OnInitializedAsync()
     {
+        for (int i = 0; i < 12; i++)
+        {
+            var date = DateTime.Today.AddMonths(-i);
+            availableMonths.Add(date.ToString("yyyy-MM"));
+        }
+        selectedMonth = DateTime.Today.ToString("yyyy-MM");
+        
         await LoadData();
     }
 
@@ -171,7 +182,7 @@ else
                 .Sum(j => CalculateCost(j));
 
             actualRevenue = filteredJobs
-                .Where(j => j.Status == JobStatus.Befejezett)
+                .Where(j => j.Status == JobStatus.Befejezett && j.CompletedDate.HasValue)
                 .Sum(j => CalculateCost(j));
 
             recentJobs = filteredJobs.OrderByDescending(j => j.Id).Take(5).ToList();
@@ -180,13 +191,18 @@ else
 
     private List<Job> FilterJobsByPeriod(List<Job> allJobs)
     {
-        var now = DateTime.Today;
-        return selectedPeriod switch
+        if (selectedMonth == "all")
+            return allJobs;
+
+        if (DateTime.TryParse(selectedMonth + "-01", out var selectedDate))
         {
-            "month" => allJobs.Where(j => j.StartDate.Year == now.Year && j.StartDate.Month == now.Month).ToList(),
-            "year" => allJobs.Where(j => j.StartDate.Year == now.Year).ToList(),
-            _ => allJobs // "all"
-        };
+            return allJobs.Where(j =>
+                (j.Status != JobStatus.Befejezett && j.StartDate.Year == selectedDate.Year && j.StartDate.Month == selectedDate.Month) ||
+                (j.Status == JobStatus.Befejezett && j.CompletedDate.HasValue && j.CompletedDate.Value.Year == selectedDate.Year && j.CompletedDate.Value.Month == selectedDate.Month)
+            ).ToList();
+        }
+
+        return allJobs;
     }
 
     private double CalculateCost(Job job)
