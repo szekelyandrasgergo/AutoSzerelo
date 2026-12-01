@@ -11,6 +11,8 @@ public class JobServiceUnitTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly AppDbContext _context;
     private readonly IJobService _service;
+    private readonly IJobEstimationService _estimationService;
+    private readonly IScheduleService _scheduleService;
 
     public JobServiceUnitTests()
     {
@@ -19,10 +21,14 @@ public class JobServiceUnitTests : IDisposable
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(_connection).Options;
-        
+    
         _context = new AppDbContext(options);
         _context.Database.EnsureCreated();
-        _service = new JobService(_context);
+
+        _estimationService = new JobEstimationService(_context);
+        _scheduleService = new ScheduleService(_context, _estimationService);
+
+        _service = new JobService(_context, _estimationService, _scheduleService); 
     }
 
     [Fact]
@@ -259,6 +265,53 @@ public class JobServiceUnitTests : IDisposable
         
         
     }
+    
+    [Fact]
+public async Task NonExistingJob_UpdateJobAsync_ReturnsFalse()
+{
+    var job = new Job { Id = 999, CustomerId = 1, Category = JobCategory.Motor, Year = 2015,
+        Severity = 5, Description = "x", Status = JobStatus.FelvettMunka };
+
+    var result = await _service.UpdateJobAsync(999, job);
+
+    Assert.False(result);
+}
+
+[Fact]
+public async Task CompletedStatusAndEmptyLog_UpdateJobAsync_ThrowsArgumentException()
+{
+    var customer = new Customer { Name = "Teszt Elek", Address = "Fő utca 1", Email = "teszt@teszt.hu" };
+    _context.Customers.Add(customer);
+    await _context.SaveChangesAsync();
+
+    var job = new Job { CustomerId = customer.Id, Category = JobCategory.Motor, Year = 2015,
+        Severity = 5, Description = "Motor hiba", Status = JobStatus.ElvegzesAlatt };
+    _context.Jobs.Add(job);
+    await _context.SaveChangesAsync();
+
+    var updated = new Job { Id = job.Id, CustomerId = customer.Id, Category = JobCategory.Motor, Year = 2015,
+        Severity = 5, Description = "Motor hiba", Status = JobStatus.Befejezett, RepairLog = null };
+
+    await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateJobAsync(job.Id, updated));
+}
+
+[Fact]
+public async Task TwoJobsOnSameDay_CreateJobAsync_ShiftsStartDateOfSecondJob()
+{
+    var customer = new Customer { Name = "Teszt Elek", Address = "Fő utca 1", Email = "teszt@teszt.hu" };
+    _context.Customers.Add(customer);
+    await _context.SaveChangesAsync();
+
+    var day = new DateTime(2026, 11, 30);
+    var first = await _service.CreateJobAsync(new Job { CustomerId = customer.Id, Category = JobCategory.Motor,
+        Year = 2015, Severity = 5, Description = "A", Status = JobStatus.FelvettMunka, StartDate = day });
+    var second = await _service.CreateJobAsync(new Job { CustomerId = customer.Id, Category = JobCategory.Motor,
+        Year = 2015, Severity = 5, Description = "B", Status = JobStatus.FelvettMunka, StartDate = day });
+
+    _context.ChangeTracker.Clear();
+    var dbSecond = await _context.Jobs.FindAsync(second.Id);
+    Assert.True(dbSecond!.StartDate > day.AddHours(8));
+}
     
     public void Dispose()
     {
