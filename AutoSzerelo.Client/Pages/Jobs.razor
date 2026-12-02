@@ -7,7 +7,7 @@
 
 <h3>Munkák</h3>
 
-<button class="btn btn-primary" @onclick="NavigateToCreate">Új munka</button>
+<button class="btn btn-primary mb-3" @onclick="NavigateToCreate">Új munka</button>
 
 @if (jobs == null)
 {
@@ -19,51 +19,73 @@ else if (!jobs.Any())
 }
 else
 {
-    <table class="table">
-        <thead>
-        <tr>
-            <th>Ügyfél</th>
-            <th>Rendszám</th>
-            <th>Kategória</th>
-            <th>Súlyosság</th>
-            <th>Állapot</th>
-            <th>Becsült óra</th>
-            <th>Becsült költség</th>
-            <th>Műveletek</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var job in jobs)
-        {
+    <input type="text" class="form-control mb-2"
+           placeholder="Keresés rendszám alapján..."
+           @bind="searchTerm" @bind:event="oninput" />
+
+    @if (!FilteredJobs.Any())
+    {
+        <p class="text-muted">Nincs a keresésnek megfelelő munka.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
             <tr>
-                <td>@job.Customer?.Name</td>
-                <td>@job.LicensePlate</td>
-                <td>@job.Category</td>
-                <td>@job.Severity</td>
-                <td>@job.Status</td>
-                <td>@job.EstimatedHours.ToString("F2")</td>
-                <td>@CalculateCost(job).ToString("N0") Ft</td>
-                <td>
-                    <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(job.Id)">Szerkesztés</button>
-                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteJob(job.Id)">Törlés</button>
-                    
-                    @if (job.Status == JobStatus.FelvettMunka)
-                    {
-                        <button class="btn btn-sm btn-info" @onclick="() => ChangeStatus(job.Id, JobStatus.ElvegzesAlatt)">Elvégzés alatt</button>
-                    }
-                    else if (job.Status == JobStatus.ElvegzesAlatt)
-                    {
-                        <button class="btn btn-sm btn-success" @onclick="() => ChangeStatus(job.Id, JobStatus.Befejezett)">Befejezés</button>
-                    }
-                </td>
+                <th>Ügyfél</th>
+                <th>Rendszám</th>
+                <th>Kategória</th>
+                <th>Súlyosság</th>
+                <th>Állapot</th>
+                <th>Becsült óra</th>
+                <th>Becsült költség</th>
+                <th>Műveletek</th>
             </tr>
-        }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+            @foreach (var job in FilteredJobs)
+            {
+                <tr>
+                    <td>@job.Customer?.Name</td>
+                    <td>@job.LicensePlate</td>
+                    <td>@job.Category</td>
+                    <td>@job.Severity</td>
+                    <td>@job.Status</td>
+                    <td>@job.EstimatedHours.ToString("F2")</td>
+                    <td>@CalculateCost(job).ToString("N0") Ft</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(job.Id)">Szerkesztés</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteJob(job.Id)">Törlés</button>
+
+                        @if (job.Status == JobStatus.FelvettMunka)
+                        {
+                            <button class="btn btn-sm btn-info" @onclick="() => ChangeStatus(job.Id, JobStatus.ElvegzesAlatt)">Elvégzés alatt</button>
+                        }
+                        else if (job.Status == JobStatus.ElvegzesAlatt)
+                        {
+                            <button class="btn btn-sm btn-success" @onclick="() => ChangeStatus(job.Id, JobStatus.Befejezett)">Befejezés</button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
 }
 
 @code {
     private List<Job>? jobs;
+    private string searchTerm = "";
+
+    private IEnumerable<Job> FilteredJobs =>
+        jobs == null
+            ? Enumerable.Empty<Job>()
+            : string.IsNullOrWhiteSpace(searchTerm)
+                ? jobs
+                : jobs.Where(j => Normalize(j.LicensePlate).Contains(Normalize(searchTerm)));
+
+    private static string Normalize(string? s) =>
+        (s ?? "").Replace("-", "").Replace(" ", "").ToUpperInvariant();
 
     protected override async Task OnInitializedAsync()
     {
@@ -106,7 +128,7 @@ else
         await JobService.UpdateJobAsync(id, job);
         jobs = await JobService.GetAllJobsAsync();
     }
-    
+
     private double CalculateCost(Job job)
     {
         double hourlyRate = job.Severity switch

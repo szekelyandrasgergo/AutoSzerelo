@@ -12,7 +12,7 @@
     <div class="alert alert-danger">@errorMessage</div>
 }
 
-<button class="btn btn-primary" @onclick="NavigateToCreate">Új ügyfél</button>
+<button class="btn btn-primary mb-3" @onclick="NavigateToCreate">Új ügyfél</button>
 
 @if (customers == null)
 {
@@ -24,35 +24,55 @@ else if (!customers.Any())
 }
 else
 {
-    <table class="table">
-        <thead>
-        <tr>
-            <th>Név</th>
-            <th>Cím</th>
-            <th>Email</th>
-            <th>Műveletek</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (var customer in customers)
-        {
+    <input type="text" class="form-control mb-2"
+           placeholder="Keresés név alapján..."
+           @bind="searchTerm" @bind:event="oninput" />
+
+    @if (!FilteredCustomers.Any())
+    {
+        <p class="text-muted">Nincs a keresésnek megfelelő ügyfél.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
             <tr>
-                <td>@customer.Name</td>
-                <td>@customer.Address</td>
-                <td>@customer.Email</td>
-                <td>
-                    <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(customer.Id)">Szerkesztés</button>
-                    <button class="btn btn-sm btn-danger" @onclick="() => DeleteCustomer(customer.Id)">Törlés</button>
-                </td>
+                <th>Név</th>
+                <th>Cím</th>
+                <th>Email</th>
+                <th>Műveletek</th>
             </tr>
-        }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+            @foreach (var customer in FilteredCustomers)
+            {
+                <tr>
+                    <td>@customer.Name</td>
+                    <td>@customer.Address</td>
+                    <td>@customer.Email</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => NavigateToEdit(customer.Id)">Szerkesztés</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteCustomer(customer.Id)">Törlés</button>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
 }
 
 @code {
     private List<Customer>? customers;
     private string? errorMessage;
+    private string searchTerm = "";
+
+    private IEnumerable<Customer> FilteredCustomers =>
+        customers == null
+            ? Enumerable.Empty<Customer>()
+            : string.IsNullOrWhiteSpace(searchTerm)
+                ? customers
+                : customers.Where(c =>
+                    (c.Name ?? "").Contains(searchTerm.Trim(), StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -77,6 +97,7 @@ else
             var success = await CustomerService.DeleteCustomerAsync(id);
             if (success)
             {
+                errorMessage = null;
                 customers = await CustomerService.GetAllCustomersAsync();
             }
             else
@@ -85,5 +106,4 @@ else
             }
         }
     }
-
 }
