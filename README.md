@@ -16,8 +16,8 @@ Ez a projekt egy autószerelő műhely adminisztrációs rendszere, amely az üg
 - `AutoSzerelo.Tests` – A Unit tesztek a Service-ekre és Controller-ekre.
 
 ## Főbb funkciók
-- **Ügyfelek kezelése:** Új ügyfél felvétele, listázása, szerkesztése, törlése (törlésvédelemmel, ha van hozzá tartozó munka).
-- **Munkák kezelése:** Új munka felvétele, szerkesztése, törlése, állapotváltás (csak előre: Felvett -> Elvégzés alatt -> Befejezett).
+- **Ügyfelek kezelése:** Új ügyfél felvétele, listázása, szerkesztése, törlése (törlésvédelemmel, ha van hozzá tartozó munka). Az email cím egyedisége biztosított (nem lehet két azonos email című ügyfél).
+- **Munkák kezelése:** Új munka felvétele, szerkesztése, törlése, állapotváltás (csak előre: Felvett -> Elvégzés alatt -> Befejezett). A munka felvételénél a legördülő menüben az ügyfél neve mellett az email címe is megjelenik, így a névütközések egyértelműen kezelhetők.
 - **Munkaóra esztimáció:** A feladatleírásban megadott képlet alapján történik a becslés (kategória * kor * súlyosság * leterheltség).
 - **Élő költségszámítás:** A becsült órák és a súlyosság alapján számított óradíj (1500/1750/2000 Ft) élőben frissül az űrlapokon.
 - **Naptár:** Heti bontású naptár, ami a munkákat a valós ütemezés (8:00-16:00, hétvégék kihagyása) szerint jeleníti meg.
