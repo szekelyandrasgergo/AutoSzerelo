@@ -30,9 +30,10 @@ public class CustomerService
         return (await response.Content.ReadFromJsonAsync<Customer>())!;
     }
 
-    public async Task UpdateCustomerAsync(int id, Customer customer)
+    public async Task<bool> UpdateCustomerAsync(int id, Customer customer)
     {
-        await _http.PutAsJsonAsync($"api/customers/{id}", customer);
+        var response = await _http.PutAsJsonAsync($"api/customers/{id}", customer);
+        return response.IsSuccessStatusCode;
     }
 
     public async Task<bool> DeleteCustomerAsync(int id)

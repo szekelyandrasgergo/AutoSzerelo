@@ -6,6 +6,11 @@
 
 <h3>Új ügyfél</h3>
 
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
 <EditForm Model="@customer" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />
@@ -34,11 +39,21 @@
 
 @code {
     private Customer customer = new Customer();
+    private string? errorMessage;
 
     private async Task HandleValidSubmit()
     {
-        await CustomerService.CreateCustomerAsync(customer);
-        NavigationManager.NavigateTo("/customers");
+        errorMessage = null;
+    
+        try
+        {
+            await CustomerService.CreateCustomerAsync(customer);
+            NavigationManager.NavigateTo("/customers");
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Ezzel az email címmel már létezik ügyfél!";
+        }
     }
 
     private void Cancel()

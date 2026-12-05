@@ -21,6 +21,12 @@ public class CustomerService : ICustomerService
 
     public async Task<Customer> CreateCustomerAsync(Customer customer)
     {
+        var emailExists = await _context.Customers.AnyAsync(c => c.Email.ToLower() == customer.Email.ToLower());
+        if (emailExists)
+        {
+            throw new ArgumentException("Ezzel az email címmel már létezik ügyfél!");
+        }
+        
         customer.Id = 0;
         customer.CreatedDate = DateTime.Today;
         _context.Customers.Add(customer);
@@ -31,6 +37,13 @@ public class CustomerService : ICustomerService
     public async Task<bool> UpdateCustomerAsync(int id, Customer customer)
     {
         if (id != customer.Id) return false;
+        
+        var emailExists = await _context.Customers.AnyAsync(c => c.Email.ToLower() == customer.Email.ToLower() && c.Id != id);
+        if (emailExists)
+        {
+            throw new ArgumentException("Ezzel az email címmel már létezik ügyfél!");
+        }
+        
         _context.Entry(customer).State = EntityState.Modified;
         try
         {

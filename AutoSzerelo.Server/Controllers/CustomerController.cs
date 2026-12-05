@@ -29,15 +29,29 @@ public class CustomerController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Customer>> CreateCustomer(Customer customer)
     {
-        var created = await _customerService.CreateCustomerAsync(customer);
-        return CreatedAtAction(nameof(GetCustomer), new { id = created.Id }, customer);
+        try
+        {
+            var created = await _customerService.CreateCustomerAsync(customer);
+            return CreatedAtAction(nameof(GetCustomer), new { id = created.Id }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateCustomer(int id, Customer customer)
     {
-        var success = await _customerService.UpdateCustomerAsync(id, customer);
-        return success ? NoContent() : BadRequest();
+        try
+        {
+            var success = await _customerService.UpdateCustomerAsync(id, customer);
+            return success ? NoContent() : BadRequest();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpDelete("{id}")]
