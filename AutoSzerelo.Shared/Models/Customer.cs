@@ -18,4 +18,6 @@ public class Customer
     [EmailAddress(ErrorMessage = "Érvénytelen email formátum!")]
     [RegularExpression(@".*\S.*", ErrorMessage = "Az email nem állhat csak whitespace karakterekből!")]
     public string Email { get; set; } = string.Empty;
+    
+    public DateTime CreatedDate { get; set; } = DateTime.Today;
 }

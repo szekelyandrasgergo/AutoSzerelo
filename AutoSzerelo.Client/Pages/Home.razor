@@ -32,7 +32,7 @@ else
             <div class="card text-white bg-primary h-100">
                 <div class="card-body">
                     <h5 class="card-title">Ügyfelek</h5>
-                    <p class="card-text display-4">@customers.Count</p>
+                    <p class="card-text display-4">@customerCount</p>
                     <p class="card-text">Regisztrált ügyfél</p>
                 </div>
             </div>
@@ -125,6 +125,7 @@ else
     private double expectedRevenue;
     private double actualRevenue;
     private List<Job> recentJobs = new();
+    private int customerCount;
     
     private List<string> availableMonths = new();
     private string selectedMonth = "";
@@ -149,8 +150,20 @@ else
         if (jobs != null)
         {
             var filteredJobs = FilterJobsByPeriod(jobs);
+            
+            DateTime selectedDate = DateTime.Today;
+            if (selectedMonth != "all" && DateTime.TryParse(selectedMonth + "-01", out var parsedDate))
+            {
+                selectedDate = parsedDate;
+            }
 
-            activeJobCount = jobs.Count(j => j.Status != JobStatus.Befejezett);
+            var filteredCustomers = selectedMonth == "all" 
+                ? customers 
+                : customers.Where(c => c.CreatedDate.Year == selectedDate.Year && c.CreatedDate.Month == selectedDate.Month).ToList();
+        
+            customerCount = filteredCustomers.Count;
+
+            activeJobCount = filteredJobs.Count(j => j.Status != JobStatus.Befejezett);
 
             felvettCount = filteredJobs.Count(j => j.Status == JobStatus.FelvettMunka);
             elvegzesCount = filteredJobs.Count(j => j.Status == JobStatus.ElvegzesAlatt);
