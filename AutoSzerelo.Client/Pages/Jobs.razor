@@ -1,4 +1,6 @@
 ﻿@page "/jobs"
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
 @using AutoSzerelo.Shared.Models
 @using AutoSzerelo.Client.Services
 @inject JobService JobService
@@ -50,7 +52,7 @@ else
                     <td>@job.LicensePlate</td>
                     <td>@job.Category</td>
                     <td>@job.Severity</td>
-                    <td>@job.Status</td>
+                    <td>@GetStatusName(job.Status)</td>
                     <td>@job.EstimatedHours.ToString("F2")</td>
                     <td>@CalculateCost(job).ToString("N0") Ft</td>
                     <td>
@@ -138,5 +140,12 @@ else
             _ => 2000.0
         };
         return job.EstimatedHours * hourlyRate;
+    }
+    
+    private string GetStatusName(JobStatus status)
+    {
+        var member = typeof(JobStatus).GetMember(status.ToString()).FirstOrDefault();
+        var display = member?.GetCustomAttribute<DisplayAttribute>();
+        return display?.Name ?? status.ToString();
     }
 }

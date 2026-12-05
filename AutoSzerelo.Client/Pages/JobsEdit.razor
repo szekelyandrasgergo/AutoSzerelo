@@ -1,4 +1,6 @@
 ﻿@page "/jobs/edit/{Id:int}"
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
 @using AutoSzerelo.Shared.Models
 @using AutoSzerelo.Client.Services
 @inject JobService JobService
@@ -80,7 +82,7 @@ else
             <InputSelect @bind-Value="job.Status" class="form-select">
                 @foreach (var status in Enum.GetValues<JobStatus>())
                 {
-                    <option value="@status">@status</option>
+                    <option value="@status">@GetStatusName(status)</option>
                 }
             </InputSelect>
             <ValidationMessage For="@(() => job.Status)" />
@@ -219,5 +221,12 @@ else
     private void Cancel()
     {
         NavigationManager.NavigateTo("/jobs");
+    }
+    
+    private string GetStatusName(JobStatus status)
+    {
+        var member = typeof(JobStatus).GetMember(status.ToString()).FirstOrDefault();
+        var display = member?.GetCustomAttribute<DisplayAttribute>();
+        return display?.Name ?? status.ToString();
     }
 }
