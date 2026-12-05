@@ -24,7 +24,7 @@
             <option value="0">-- Válassz ügyfelet --</option>
             @foreach (var customer in customers)
             {
-                <option value="@customer.Id">@customer.Name</option>
+                <option value="@customer.Id">@customer.Name (@customer.Email)</option>
             }
         </InputSelect>
         <ValidationMessage For="@(() => job.CustomerId)" />
