@@ -22,7 +22,7 @@ else if (!jobs.Any())
 else
 {
     <input type="text" class="form-control mb-2"
-           placeholder="Keresés rendszám alapján..."
+           placeholder="Keresés rendszám vagy ügyfél neve alapján..."
            @bind="searchTerm" @bind:event="oninput" />
 
     @if (!FilteredJobs.Any())
@@ -84,7 +84,9 @@ else
             ? Enumerable.Empty<Job>()
             : string.IsNullOrWhiteSpace(searchTerm)
                 ? jobs
-                : jobs.Where(j => Normalize(j.LicensePlate).Contains(Normalize(searchTerm)));
+                : jobs.Where(j => 
+                    Normalize(j.LicensePlate).Contains(Normalize(searchTerm)) ||
+                    Normalize(j.Customer?.Name).Contains(Normalize(searchTerm)));
 
     private static string Normalize(string? s) =>
         (s ?? "").Replace("-", "").Replace(" ", "").ToUpperInvariant();
