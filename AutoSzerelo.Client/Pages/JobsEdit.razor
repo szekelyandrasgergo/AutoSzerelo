@@ -148,10 +148,24 @@ else
 
     private async Task UpdateEstimation()
     {
-        if (job != null && job.Year > 1900 && job.Severity > 0)
+        if (job.Year < 1900 || job.Year > DateTime.Now.Year)
+        {
+            estimatedHours = 0;
+            estimatedCost = 0;
+            return;
+        }
+
+        if (job.Severity < 1 || job.Severity > 10)
+        {
+            estimatedHours = 0;
+            estimatedCost = 0;
+            return;
+        }
+
+        if (job.Year > 1900 && job.Severity > 0)
         {
             estimatedHours = await JobService.CalculateEstimationAsync(job);
-        
+    
             double hourlyRate = job.Severity switch
             {
                 <= 3 => 1500.0,
