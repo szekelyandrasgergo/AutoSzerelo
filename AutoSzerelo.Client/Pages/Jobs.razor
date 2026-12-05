@@ -50,7 +50,7 @@ else
                 <tr>
                     <td>@job.Customer?.Name</td>
                     <td>@job.LicensePlate</td>
-                    <td>@job.Category</td>
+                    <td>@GetCategoryName(job.Category)</td>
                     <td>@job.Severity</td>
                     <td>@GetStatusName(job.Status)</td>
                     <td>@job.EstimatedHours.ToString("F2")</td>
@@ -147,5 +147,12 @@ else
         var member = typeof(JobStatus).GetMember(status.ToString()).FirstOrDefault();
         var display = member?.GetCustomAttribute<DisplayAttribute>();
         return display?.Name ?? status.ToString();
+    }
+    
+    private string GetCategoryName(JobCategory category)
+    {
+        var member = typeof(JobCategory).GetMember(category.ToString()).FirstOrDefault();
+        var display = member?.GetCustomAttribute<DisplayAttribute>();
+        return display?.Name ?? category.ToString();
     }
 }

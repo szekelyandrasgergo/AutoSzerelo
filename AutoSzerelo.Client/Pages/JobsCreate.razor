@@ -1,4 +1,6 @@
 ﻿@page "/jobs/create"
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
 @using AutoSzerelo.Shared.Models
 @using AutoSzerelo.Client.Services
 @inject JobService JobService
@@ -42,12 +44,12 @@
 
     <div class="mb-3">
         <label class="form-label">Kategória</label>
-        <InputSelect @bind-Value="job.Category" @onchange="UpdateEstimation" class="form-select">
+        <select class="form-select" @onchange="OnCategoryChanged">
             @foreach (var category in Enum.GetValues<JobCategory>())
             {
-                <option value="@category">@category</option>
+                <option value="@category" selected="@(job.Category == category)">@GetCategoryName(category)</option>
             }
-        </InputSelect>
+        </select>
         <ValidationMessage For="@(() => job.Category)" />
     </div>
 
@@ -169,5 +171,21 @@
     private void Cancel()
     {
         NavigationManager.NavigateTo("/jobs");
+    }
+    
+    private string GetCategoryName(JobCategory category)
+    {
+        var member = typeof(JobCategory).GetMember(category.ToString()).FirstOrDefault();
+        var display = member?.GetCustomAttribute<DisplayAttribute>();
+        return display?.Name ?? category.ToString();
+    }
+    
+    private async Task OnCategoryChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<JobCategory>(e.Value?.ToString(), out var newCategory))
+        {
+            job.Category = newCategory;
+            await UpdateEstimation();
+        }
     }
 }
